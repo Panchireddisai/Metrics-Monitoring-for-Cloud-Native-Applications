@@ -1,0 +1,108 @@
+# Alertmanager — routes Prometheus alerts to receivers (webhook, email, Slack, etc.)
+# FIX: Previously alertmanagers: targets: [] in prometheus-configmap.yaml meant alerts
+# fired in Prometheus UI but were never routed anywhere. This deploys Alertmanager v0.27.0
+# and prometheus-configmap.yaml now points to it.
+#
+# Access UI: kubectl -n monitoring port-forward svc/alertmanager 9093:9093
+# Then open http://localhost:9093
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: alertmanager-config
+  namespace: monitoring
+data:
+  alertmanager.yml: |
+    global:
+      repeat_interval: 1h
+
+    route:
+      receiver: "webhook-logger"
+      group_by: ["alertname", "severity"]
+      group_wait: 30s
+      group_interval: 5m
+      repeat_interval: 1h
+      routes:
+        - matchers:
+            - severity = "critical"
+          receiver: "webhook-logger"
+          repeat_interval: 15m
+
+    receivers:
+      # Webhook receiver — logs alert JSON to a local endpoint.
+      # For real notifications replace this url with:
+      #   Slack:     https://hooks.slack.com/services/YOUR/SLACK/WEBHOOK
+      #   PagerDuty: https://events.pagerduty.com/v2/enqueue
+      #   Email:     use email_configs instead of webhook_configs
+      - name: "webhook-logger"
+        webhook_configs:
+          - url: "http://localhost:5001/alerts"
+            send_resolved: true
+
+    inhibit_rules:
+      - source_matchers:
+          - severity = "critical"
+        target_matchers:
+          - severity = "warning"
+        equal: ["pod"]
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: alertmanager
+  namespace: monitoring
+  labels:
+    app: alertmanager
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: alertmanager
+  template:
+    metadata:
+      labels:
+        app: alertmanager
+    spec:
+      containers:
+        - name: alertmanager
+          image: prom/alertmanager:v0.27.0
+          args:
+            - "--config.file=/etc/alertmanager/alertmanager.yml"
+            - "--storage.path=/alertmanager"
+            - "--web.listen-address=:9093"
+          ports:
+            - containerPort: 9093
+          volumeMounts:
+            - name: alertmanager-config
+              mountPath: /etc/alertmanager/alertmanager.yml
+              subPath: alertmanager.yml
+            - name: alertmanager-storage
+              mountPath: /alertmanager
+          resources:
+            requests:
+              cpu: 50m
+              memory: 64Mi
+            limits:
+              cpu: 100m
+              memory: 128Mi
+      volumes:
+        - name: alertmanager-config
+          configMap:
+            name: alertmanager-config
+        - name: alertmanager-storage
+          emptyDir: {}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: alertmanager
+  namespace: monitoring
+  labels:
+    app: alertmanager
+spec:
+  type: NodePort
+  ports:
+    - port: 9093
+      targetPort: 9093
+      nodePort: 30093
+  selector:
+    app: alertmanager

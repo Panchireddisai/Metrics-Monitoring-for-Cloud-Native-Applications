@@ -1,0 +1,29 @@
+# Helm values for OpenTelemetry Demo application
+# Disables built-in Grafana/Jaeger/Prometheus — we use our own in the monitoring namespace
+
+jaeger:
+  enabled: false
+
+grafana:
+  enabled: false
+
+prometheus:
+  enabled: false
+
+opensearch:
+  enabled: false
+
+opentelemetry-collector:
+  config:
+    receivers:
+      kubeletstats:
+        insecure_skip_verify: true
+
+    exporters:
+      prometheus:
+        endpoint: "0.0.0.0:9464"
+
+    service:
+      pipelines:
+        metrics:
+          exporters: [prometheus, debug]

@@ -1,0 +1,22 @@
+# This ConfigMap wraps the prometheus-overview.json so Kubernetes can mount it
+# as a file inside the Grafana pod at /var/lib/grafana/dashboards/prometheus-overview.json
+# Apply this BEFORE applying grafana-deployment.yaml.
+#
+# The JSON content is loaded from k8s/grafana/dashboards/prometheus-overview.json
+# (the 87KB file already in your repo). Apply with:
+#   kubectl create configmap grafana-dashboard-json \
+#     --from-file=prometheus-overview.json=k8s/grafana/dashboards/prometheus-overview.json \
+#     -n monitoring
+#
+# Or use the apply-fixes.sh script which does this automatically.
+#
+# NOTE: ConfigMaps have a 1MB limit. The prometheus-overview.json is 87KB — well within limit.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: grafana-dashboard-json
+  namespace: monitoring
+  annotations:
+    description: "Prometheus 2.0 Overview dashboard (grafana.com ID 3662). Auto-loaded by Grafana via provisioner."
+# data field is intentionally empty here — populated by apply-fixes.sh using --from-file
+# so the full 87KB JSON does not need to be embedded in this YAML.

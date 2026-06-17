@@ -1,0 +1,76 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: prometheus-rules
+  namespace: monitoring
+data:
+  rules.yml: |
+    groups:
+      - name: otel-demo-alerts
+        interval: 30s
+        rules:
+
+          # High HTTP error rate (>5% 5xx responses)
+          - alert: HighErrorRate
+            expr: |
+              (
+                sum(rate(http_server_duration_milliseconds_count{http_status_code=~"5.."}[5m]))
+                /
+                sum(rate(http_server_duration_milliseconds_count[5m]))
+              ) > 0.05
+            for: 2m
+            labels:
+              severity: warning
+            annotations:
+              summary: "High HTTP error rate detected"
+              description: "More than 5% of requests are returning 5xx errors (current: {{ $value | humanizePercentage }})."
+
+          # High P95 latency (>500ms)
+          - alert: HighLatencyP95
+            expr: |
+              histogram_quantile(0.95,
+                sum(rate(http_server_duration_milliseconds_bucket[5m])) by (le, service_name)
+              ) > 500
+            for: 2m
+            labels:
+              severity: warning
+            annotations:
+              summary: "High P95 latency on {{ $labels.service_name }}"
+              description: "P95 latency for {{ $labels.service_name }} exceeds 500ms (current: {{ $value }}ms)."
+
+          # Pod crash-looping
+          # FIX: Original used kube_pod_container_status_restarts_total which requires
+          # kube-state-metrics — NOT deployed in this project, so the rule could never fire.
+          # Replaced with container_restart_count from cAdvisor (available via
+          # kubernetes-cadvisor scrape job — no extra deployment needed).
+          - alert: PodCrashLooping
+            expr: |
+              increase(container_restart_count{namespace="otel-demo", container!=""}[15m]) > 3
+            for: 5m
+            labels:
+              severity: critical
+            annotations:
+              summary: "Pod {{ $labels.pod }} is crash-looping"
+              description: "Container {{ $labels.container }} in pod {{ $labels.pod }} restarted more than 3 times in 15 minutes."
+
+          # High CPU usage by pod (>80% of one CPU core)
+          - alert: HighCpuUsage
+            expr: |
+              rate(container_cpu_usage_seconds_total{namespace="otel-demo", container!=""}[5m])
+              > 0.8
+            for: 5m
+            labels:
+              severity: warning
+            annotations:
+              summary: "High CPU usage in {{ $labels.pod }}"
+              description: "Container {{ $labels.container }} in {{ $labels.pod }} is using >80% of one CPU core."
+
+          # Prometheus scrape target down
+          - alert: ScrapeTargetDown
+            expr: up == 0
+            for: 1m
+            labels:
+              severity: critical
+            annotations:
+              summary: "Scrape target down: {{ $labels.job }}"
+              description: "Prometheus cannot reach target {{ $labels.instance }} in job {{ $labels.job }}."
