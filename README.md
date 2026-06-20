@@ -82,8 +82,6 @@ Swap:    2 GB
 
 Then navigate to **Settings → Kubernetes** → enable **Enable Kubernetes** → click **Apply & Restart**.
 
-![Infrastructure Setup](Screenshots/Infrastructure%20Setup%20.png)
-
 Confirm the cluster is accessible:
 
 ```bash
@@ -170,8 +168,6 @@ I used the CNCF OpenTelemetry Demo app (v1.9.0) — a fake e-commerce store buil
 
 The services are: Frontend · Cart · Checkout · Payment · ProductCatalog · Shipping · Email · Ad · FraudDetection · Recommendation · Currency · Quote · LoadGenerator · Collector. All metrics are sent over OTLP/gRPC on port 4317 to the Collector.
 
-![All Pods Running](Screenshots/pods%20running%20(2).png)
-
 ### 4.2 Monitoring Architecture
 
 **Stack 1 — Prometheus Direct Scraping (Baseline)**
@@ -203,6 +199,8 @@ OTel Collector  ──►  Prometheus Exporter (port 9464)
                          Prometheus  ──►  Grafana
                          44,558 series (Stack 2)
 ```
+
+![Monitoring Stack Pods Running](Screenshots/pods%20running%20(2).png)
 
 ---
 
@@ -349,7 +347,7 @@ Seven scrape jobs are configured. Six target groups appear in the Prometheus Tar
 
 Open http://localhost:9090/targets:
 
-![Prometheus Scrape Targets](Screenshots/Prometheus%20Time%20Series%20Collection%20and%20Processing%20Server%20-%20Google%20Chrome%2018-06-2026%2020_01_18.png)
+![Prometheus Scrape Targets](Screenshots/Infrastructure%20Setup%20.png)
 
 | Job Name | Expected Status | Endpoint |
 |----------|----------------|----------|
@@ -380,7 +378,9 @@ prometheus_tsdb_head_series
 
 **Expected result: ~44,558** (Stack 2 with full OTel pipeline active)
 
-![Total Series Count Stack 2](Screenshots/live_stack2_count.png)
+![Total Series Count Stack 2](Screenshots/count%20by%28job%29%20%28%7B__name__%21%3D%7D%29%20table.png)
+
+![Total Series Count Time Series](Screenshots/Prometheus%20Time%20Series%20Collection%20and%20Processing%20Server%20-%20Google%20Chrome%2018-06-2026%2020_01_18.png)
 
 ### 6.5 Verify Grafana Dashboard
 
@@ -438,8 +438,6 @@ prometheus_tsdb_head_series
 # Per-job breakdown
 count by(job) ({__name__!=""})
 ```
-
-![Series by Job — Table](Screenshots/count%20by%28job%29%20%28%7B__name__%21%3D%7D%29%20table.png)
 
 ![Series by Job — Time Series](Screenshots/count%20by%28job%29%20%28%7B__name__%21%3D%7D%29%20time%20series.png)
 
@@ -550,7 +548,7 @@ Honestly the +8.6% was lower than I expected going in — with 14 services all e
 
 > These latency measurements were only available after enabling OpenTelemetry instrumentation. In the baseline deployment (Stack 1), Prometheus collected infrastructure metrics only, so application response time percentiles such as P50, P95 and P99 could not be measured.
 
-![Latency Stack 2](Screenshots/live_stack2_latency.png)
+![Latency Stack 2](Screenshots/live_stack2_count.png)
 
 ### 8.3 Error Rate
 
