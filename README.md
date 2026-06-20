@@ -86,7 +86,7 @@ Swap:    2 GB
 
 Then navigate to **Settings → Kubernetes** → enable **Enable Kubernetes** → click **Apply & Restart**.
 
-![Infrastructure Setup](screenshots/Infrastructure%20Setup%20.png)
+![Infrastructure Setup](Screenshots/Infrastructure%20Setup%20.png)
 
 Confirm the cluster is accessible:
 
@@ -174,7 +174,7 @@ I used the CNCF OpenTelemetry Demo app (v1.9.0) — a fake e-commerce store buil
 
 The services are: Frontend · Cart · Checkout · Payment · ProductCatalog · Shipping · Email · Ad · FraudDetection · Recommendation · Currency · Quote · LoadGenerator · Collector. All metrics are sent over OTLP/gRPC on port 4317 to the Collector.
 
-![All Pods Running](screenshots/pods%20running%20(2).png)
+![All Pods Running](Screenshots/pods%20running%20(2).png)
 
 ### 4.2 Monitoring Architecture
 
@@ -353,7 +353,7 @@ Seven scrape jobs are configured. Six target groups appear in the Prometheus Tar
 
 Open http://localhost:9090/targets:
 
-![Prometheus Scrape Targets](screenshots/Prometheus%20Time%20Series%20Collection%20and%20Processing%20Server%20-%20Google%20Chrome%2018-06-2026%2020_01_18.png)
+![Prometheus Scrape Targets](Screenshots/Prometheus%20Time%20Series%20Collection%20and%20Processing%20Server%20-%20Google%20Chrome%2018-06-2026%2020_01_18.png)
 
 | Job Name | Expected Status | Endpoint |
 |----------|----------------|----------|
@@ -374,7 +374,7 @@ count({job="otel-collector-metrics"})
 
 **Expected result: 7,605** — confirms all 14 app services are flowing through the OTel Collector pipeline.
 
-![OTel Collector Series Count](screenshots/count%28%7Bjob%3Dotel-collector-metrics%7D%29%20time%20series.png)
+![OTel Collector Series Count](Screenshots/count%28%7Bjob%3Dotel-collector-metrics%7D%29%20time%20series.png)
 
 ### 6.4 Verify Total Series Count
 
@@ -384,7 +384,7 @@ prometheus_tsdb_head_series
 
 **Expected result: ~44,558** (Stack 2 with full OTel pipeline active)
 
-![Total Series Count Stack 2](screenshots/live_stack2_count.png)
+![Total Series Count Stack 2](Screenshots/live_stack2_count.png)
 
 ### 6.5 Verify Grafana Dashboard
 
@@ -398,7 +398,7 @@ prometheus_tsdb_head_series
 | Uptime | ~97.84% |
 | Memory Chunks | ~141,504 |
 
-![Grafana Dashboard Overview](screenshots/Prometheus%202.0%20Overview%20-%20Dashboards%20-%20Grafana%20-%20Google%20Chrome%2019-06-2026%2016_27_54.png)
+![Grafana Dashboard Overview](Screenshots/Prometheus%202.0%20Overview%20-%20Dashboards%20-%20Grafana%20-%20Google%20Chrome%2019-06-2026%2016_27_54.png)
 
 ### 6.6 Verify Alert Rules
 
@@ -406,7 +406,7 @@ Open http://localhost:9090/alerts — all 5 rules must be loaded. The active/ina
 
 During testing no HTTP 5xx errors were observed, therefore the `HighErrorRate` alert did not fire. The `HighLatencyP95` rule was tested by generating sustained traffic and was able to trigger when latency exceeded the configured threshold.
 
-![Alert Rules](screenshots/Alerting%20.png)
+![Alert Rules](Screenshots/Alerting%20.png)
 
 | Rule | Condition | Measured State |
 |------|-----------|----------------|
@@ -443,9 +443,9 @@ prometheus_tsdb_head_series
 count by(job) ({__name__!=""})
 ```
 
-![Series by Job — Table](screenshots/count%20by%28job%29%20%28%7B__name__%21%3D%7D%29%20table.png)
+![Series by Job — Table](Screenshots/count%20by%28job%29%20%28%7B__name__%21%3D%7D%29%20table.png)
 
-![Series by Job — Time Series](screenshots/count%20by%28job%29%20%28%7B__name__%21%3D%7D%29%20time%20series.png)
+![Series by Job — Time Series](Screenshots/count%20by%28job%29%20%28%7B__name__%21%3D%7D%29%20time%20series.png)
 
 ### Experiment 2 — Application Latency
 
@@ -470,9 +470,9 @@ histogram_quantile(0.99,
 )
 ```
 
-![P95 Latency Time Series](screenshots/latency%200.95%20time%20series.png)
+![P95 Latency Time Series](Screenshots/latency%200.95%20time%20series.png)
 
-![P99 Latency Table](screenshots/latency%200.99%20table.png)
+![P99 Latency Table](Screenshots/latency%200.99%20table.png)
 
 ### Experiment 3 — Error Rate
 
@@ -488,7 +488,7 @@ rate(http_server_duration_milliseconds_count{
 }[5m])
 ```
 
-![Per-Service Request Rates](screenshots/per-service%20request%20rates%20with%20OTel%20labels%20table.png)
+![Per-Service Request Rates](Screenshots/per-service%20request%20rates%20with%20OTel%20labels%20table.png)
 
 ### Experiment 4 — Resource Usage (OTel Collector)
 
@@ -506,9 +506,9 @@ container_memory_working_set_bytes{
 }
 ```
 
-![CPU Consumers](screenshots/cpu%20consumers%20time%20series.png)
+![CPU Consumers](Screenshots/cpu%20consumers%20time%20series.png)
 
-![Memory Consumers](screenshots/top%20memrory%20consumers%20time%20series.png)
+![Memory Consumers](Screenshots/top%20memrory%20consumers%20time%20series.png)
 
 > **Scope note:** Experiment 4 was scoped to the `otel-demo` namespace only. Prometheus (in the `monitoring` namespace) and the Kubernetes API server (in `kube-system`) were not isolated in this measurement.
 
@@ -554,7 +554,7 @@ Honestly the +8.6% was lower than I expected going in — with 14 services all e
 
 > These latency measurements were only available after enabling OpenTelemetry instrumentation. In the baseline deployment (Stack 1), Prometheus collected infrastructure metrics only, so application response time percentiles such as P50, P95 and P99 could not be measured.
 
-![Latency Stack 2](screenshots/live_stack2_latency.png)
+![Latency Stack 2](Screenshots/live_stack2_latency.png)
 
 ### 8.3 Error Rate
 
