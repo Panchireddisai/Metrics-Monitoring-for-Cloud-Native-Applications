@@ -1,6 +1,13 @@
 #!/usr/bin/env bash
-# apply-fixes.sh — Applies all 6 project fixes in the correct order.
-# Run this ONCE from the project root after copying the fixed files.
+# apply-fixes.sh — Incremental patch script used during development.
+#
+# NOTE FOR REVIEWERS: This script was used during iterative development to apply
+# targeted fixes (cAdvisor scrape job, PodCrashLooping rule, Alertmanager deployment,
+# Grafana dashboard provisioning) to an already-running cluster without tearing it down.
+# It is kept here as part of the project history.
+#
+# FOR A FRESH REPRODUCTION: Use reproduce.sh instead. It deploys everything from scratch
+# in the correct order and does not require this script.
 #
 # Prerequisites: kubectl must be configured and cluster must be Running.
 #   kubectl get nodes   # should show Ready

@@ -1,0 +1,39 @@
+# prometheus-kubelet-rbac.yaml
+# Grants Prometheus access to kubelet subresources needed for Experiment 4 (Resource Overhead).
+#
+# Why a separate RBAC file?
+#   The main prometheus-rbac.yaml grants access to /metrics (a non-resource URL).
+#   However, scraping container CPU and memory metrics requires hitting the kubelet's
+#   /metrics/cadvisor endpoint, which is a separate non-resource URL that must be
+#   explicitly permitted. Without this ClusterRoleBinding, the kubernetes-cadvisor
+#   job returns 403 Forbidden and Experiment 4 container data is empty.
+#
+# Permissions granted:
+#   nodes / nodes/proxy / nodes/metrics / nodes/stats — kubelet and summary API
+#   /metrics             — standard Prometheus metrics endpoint
+#   /metrics/cadvisor    — container CPU/memory time series (container_cpu_usage_seconds_total,
+#                          container_memory_working_set_bytes) used in Experiment 4
+
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRole
+metadata:
+  name: prometheus-kubelet-access
+rules:
+- apiGroups: [""]
+  resources: ["nodes", "nodes/proxy", "nodes/metrics", "nodes/stats"]
+  verbs: ["get", "list", "watch"]
+- nonResourceURLs: ["/metrics", "/metrics/cadvisor"]
+  verbs: ["get"]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRoleBinding
+metadata:
+  name: prometheus-kubelet-access
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: ClusterRole
+  name: prometheus-kubelet-access
+subjects:
+- kind: ServiceAccount
+  name: prometheus
+  namespace: monitoring

@@ -1,3 +1,19 @@
+# grafana-datasource.yaml
+# Auto-provisions the Prometheus data source in Grafana on startup.
+#
+# How Grafana provisioning works:
+#   Grafana reads YAML files from /etc/grafana/provisioning/datasources/ at startup
+#   and creates data sources automatically — no manual "Add data source" step needed.
+#   The grafana-deployment.yaml mounts this ConfigMap at that path.
+#
+# URL uses the Kubernetes internal DNS name (cluster-internal, not localhost):
+#   http://prometheus.monitoring.svc.cluster.local:9090
+#   This resolves inside the cluster regardless of NodePort assignments.
+#
+# access: proxy — Grafana server makes the query (not the browser), so CORS is irrelevant.
+# isDefault: true — Dashboards that do not specify a data source will use this one.
+#                   The auto-provisioned prometheus-overview.json dashboard relies on this.
+
 apiVersion: v1
 kind: ConfigMap
 metadata:
@@ -10,6 +26,6 @@ data:
       - name: Prometheus
         type: prometheus
         url: http://prometheus.monitoring.svc.cluster.local:9090
-        access: proxy
-        isDefault: true
-        editable: true
+        access: proxy       # Grafana server queries Prometheus (not the browser)
+        isDefault: true     # used by dashboards that omit an explicit data source
+        editable: true      # allows editing in the UI without losing the provisioned config

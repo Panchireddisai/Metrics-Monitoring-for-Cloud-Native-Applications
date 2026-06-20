@@ -1,11 +1,27 @@
+# prometheus-externalname.yaml
+# Creates an ExternalName Service that lets pods in the 'otel-demo' namespace
+# reach Prometheus (which lives in the 'monitoring' namespace) using a short DNS name.
+#
+# Why this is needed:
+#   The OTel Collector's kubeletstats receiver and the OTel Demo's internal service
+#   discovery assume Prometheus is reachable at  http://prometheus:9090  (no namespace
+#   suffix). Without this Service, cross-namespace DNS resolution fails.
+#
+# How ExternalName works:
+#   A DNS query for  prometheus.otel-demo.svc.cluster.local  inside the cluster
+#   returns a CNAME pointing to  prometheus.monitoring.svc.cluster.local,
+#   which resolves to the actual Prometheus pod IP. No proxy or extra hop involved.
+#
+# This file is only required for Stack 2 (OTel Demo deployed). Stack 1 does not need it.
+
 apiVersion: v1
 kind: Service
 metadata:
   name: prometheus
-  namespace: otel-demo
+  namespace: otel-demo   # allows otel-demo pods to use 'prometheus:9090' as the address
 spec:
   type: ExternalName
-  externalName: prometheus.monitoring.svc.cluster.local
+  externalName: prometheus.monitoring.svc.cluster.local   # CNAME target in monitoring ns
   ports:
     - port: 9090
       targetPort: 9090

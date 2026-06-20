@@ -1,3 +1,16 @@
+# namespace.yaml
+# Creates the two namespaces used by this project.
+#
+# monitoring  — Prometheus, Grafana, Alertmanager (Stack 1 and Stack 2 shared)
+# otel-demo   — OpenTelemetry Demo application (14 microservices, Stack 2 only)
+#
+# Both namespaces are labelled with app.kubernetes.io/part-of so that
+# kubectl get all --selector app.kubernetes.io/part-of=cloud-native-monitoring -A
+# returns every project resource in one command.
+#
+# Apply first: these namespaces must exist before any other manifests in this project.
+# kubectl apply -f k8s/namespace/namespace.yaml
+
 apiVersion: v1
 kind: Namespace
 metadata:

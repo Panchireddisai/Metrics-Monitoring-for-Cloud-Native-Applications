@@ -105,28 +105,5 @@ data:
             action: replace
             target_label: kubernetes_pod_name
 
-      # Scrape OpenTelemetry Demo services
-      # FIX: Removed the broken first relabel rule that used non-standard $1:${2} syntax.
-      # That rule was a duplicate no-op and could silently break address rewriting.
-      - job_name: "otel-demo"
-        kubernetes_sd_configs:
-          - role: pod
-            namespaces:
-              names: ["otel-demo"]
-        relabel_configs:
-          - source_labels: [__meta_kubernetes_pod_annotation_prometheus_io_scrape]
-            action: keep
-            regex: "true"
-          - source_labels: [__address__, __meta_kubernetes_pod_annotation_prometheus_io_port]
-            action: replace
-            regex: ([^:]+)(?::\d+)?;(\d+)
-            replacement: $1:$2
-            target_label: __address__
-          - action: labelmap
-            regex: __meta_kubernetes_pod_label_(.+)
-          - source_labels: [__meta_kubernetes_namespace]
-            action: replace
-            target_label: namespace
-          - source_labels: [__meta_kubernetes_pod_name]
-            action: replace
-            target_label: pod
+      # otel-demo namespace pods are already discovered by kubernetes-pods above
+      # via the prometheus.io/scrape: "true" annotation — no separate job needed.

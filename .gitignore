@@ -1,0 +1,23 @@
+# LaTeX build artifacts — generated during compilation, not part of the project source
+paper/*.aux
+paper/*.log
+paper/*.out
+paper/*.toc
+paper/*.bbl
+paper/*.blg
+paper/*.fls
+paper/*.fdb_latexmk
+paper/*.synctex.gz
+
+# Empty IEEEtran.cls placeholder — delete this file before compiling the paper.
+# The real IEEEtran.cls is provided by your TeX distribution (texlive, miktex, etc.)
+paper/IEEEtran.cls
+
+# Python
+__pycache__/
+*.pyc
+*.pyo
+
+# OS
+.DS_Store
+Thumbs.db

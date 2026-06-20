@@ -1,29 +1,81 @@
-# Helm values for OpenTelemetry Demo application
-# Disables built-in Grafana/Jaeger/Prometheus — we use our own in the monitoring namespace
+# otel-demo-values.yaml
+# Helm values override for OpenTelemetry Demo v1.9.0 (chart: open-telemetry/opentelemetry-demo).
+#
+# Install command:
+#   helm repo add open-telemetry https://open-telemetry.github.io/opentelemetry-helm-charts
+#   helm install otel-demo open-telemetry/opentelemetry-demo \
+#     --namespace otel-demo --create-namespace \
+#     --version 0.26.3 \
+#     --values k8s/otel-demo/otel-demo-values.yaml
+#
+# Why bundled components are disabled:
+#   The chart ships its own Grafana, Prometheus, Jaeger, and OpenSearch, but this project
+#   uses a custom Prometheus + Grafana in the 'monitoring' namespace so that both Stack 1
+#   (direct scraping) and Stack 2 (OTel pipeline) feed the same TSDB.
+#   Disabling these avoids duplicate backends and conflicting scrape configs.
+#
+# OTel Collector configuration (opentelemetry-collector.config):
+#   receivers.kubeletstats.insecure_skip_verify: true
+#     Docker Desktop WSL2 kubelet certificate has no IP SAN for the internal bridge IP
+#     (172.18.x.x). Without this flag the kubeletstats receiver fails TLS verification
+#     and does not emit node/pod resource metrics.
+#
+#   exporters.prometheus.endpoint: "0.0.0.0:9464"
+#     Exposes all OTel SDK application metrics (14 microservices) on port 9464.
+#     Prometheus scrapes this endpoint via the 'otel-collector-metrics' job defined
+#     in prometheus-configmap.yaml. This is the core of Stack 2.
+#
+#   service.telemetry.metrics (port 8888):
+#     The Collector also emits its own operational self-metrics (queue lengths, dropped
+#     spans, exporter success/failures) on port 8888. Scraped by 'otel-collector-internal'
+#     job. These are distinct from the application metrics on port 9464.
+#
+#   pipelines.metrics.exporters: [prometheus, debug]
+#     All metric pipelines export to both the Prometheus endpoint and the debug exporter
+#     (stdout). The debug output is useful for verifying metric names during setup but
+#     produces verbose logs in production — remove 'debug' for cleaner logs.
+#
+#   pipelines.traces.exporters: [debug, spanmetrics]
+#     The spanmetrics connector derives RED (Rate / Error / Duration) metrics from trace
+#     spans and feeds them back into the metrics pipeline. This is what produces the
+#     http_server_duration_milliseconds histogram used in Experiments 2 and 3.
 
 jaeger:
-  enabled: false
+  enabled: false   # we do not use distributed tracing storage in this project
 
 grafana:
-  enabled: false
+  enabled: false   # we use our own Grafana in the 'monitoring' namespace
 
 prometheus:
-  enabled: false
+  enabled: false   # we use our own Prometheus in the 'monitoring' namespace
 
 opensearch:
-  enabled: false
+  enabled: false   # log storage not needed for this metrics-focused study
 
 opentelemetry-collector:
   config:
     receivers:
       kubeletstats:
-        insecure_skip_verify: true
+        insecure_skip_verify: true   # required for Docker Desktop WSL2 (no IP SAN in cert)
 
     exporters:
       prometheus:
-        endpoint: "0.0.0.0:9464"
+        endpoint: "0.0.0.0:9464"   # application metrics endpoint — scraped by Prometheus
 
     service:
+      telemetry:
+        metrics:
+          level: basic   # 'basic' emits collector health metrics without high-cardinality detail
+          readers:
+            - pull:
+                exporter:
+                  prometheus:
+                    host: "0.0.0.0"
+                    port: 8888   # collector self-metrics — scraped by 'otel-collector-internal' job
       pipelines:
         metrics:
-          exporters: [prometheus, debug]
+          exporters: [prometheus, debug]   # debug: useful during setup; remove for production
+        logs:
+          exporters: [debug]
+        traces:
+          exporters: [debug, spanmetrics]  # spanmetrics derives latency histograms from traces

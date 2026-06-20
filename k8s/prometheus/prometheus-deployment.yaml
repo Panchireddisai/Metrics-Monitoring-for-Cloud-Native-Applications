@@ -1,3 +1,20 @@
+# prometheus-deployment.yaml
+# Deploys Prometheus v2.51.0 in the 'monitoring' namespace.
+#
+# Design decisions:
+#   - image pinned to v2.51.0 — exact version used in all experiments (do not upgrade
+#     without re-running; scrape behaviour and TSDB cardinality may differ).
+#   - --storage.tsdb.retention.time=15d: 15 days of history, sufficient for this study.
+#   - --web.enable-lifecycle: allows hot-reload via  POST /-/reload  without pod restart.
+#   - emptyDir for storage: data is NOT persistent across pod restarts. Acceptable for a
+#     single-node research cluster; use a PersistentVolumeClaim for production.
+#   - NodePort 30090: exposes the Prometheus UI at http://localhost:30090 on Docker Desktop.
+#
+# Related files:
+#   prometheus-configmap.yaml     → mounted at /etc/prometheus/prometheus.yml
+#   prometheus-rules.yaml         → mounted at /etc/prometheus/rules.yml
+#   prometheus-rbac.yaml          → grants this pod's ServiceAccount K8s API read access
+#   prometheus-kubelet-rbac.yaml  → grants /metrics/cadvisor access (required for Exp 4)
 apiVersion: apps/v1
 kind: Deployment
 metadata:
@@ -15,7 +32,7 @@ spec:
       labels:
         app: prometheus
     spec:
-      serviceAccountName: prometheus
+      serviceAccountName: prometheus   # defined in prometheus-rbac.yaml
       containers:
         - name: prometheus
           image: prom/prometheus:v2.51.0
@@ -23,7 +40,7 @@ spec:
             - "--config.file=/etc/prometheus/prometheus.yml"
             - "--storage.tsdb.path=/prometheus"
             - "--storage.tsdb.retention.time=15d"
-            - "--web.enable-lifecycle"
+            - "--web.enable-lifecycle"   # needed for  kubectl apply  hot-reload pattern
           ports:
             - containerPort: 9090
           volumeMounts:
@@ -41,17 +58,19 @@ spec:
               memory: 256Mi
             limits:
               cpu: 500m
-              memory: 512Mi
+              memory: 512Mi   # Prometheus TSDB keeps the active head block in memory;
+                              # 512Mi is sufficient for ~44k series at this scrape interval.
       volumes:
         - name: prometheus-config
           configMap:
-            name: prometheus-config
+            name: prometheus-config     # created by prometheus-configmap.yaml
         - name: prometheus-rules
           configMap:
-            name: prometheus-rules
+            name: prometheus-rules      # created by prometheus-rules.yaml
         - name: prometheus-storage
-          emptyDir: {}
+          emptyDir: {}                  # ephemeral; swap for PVC in production
 ---
+# NodePort Service — exposes Prometheus at http://localhost:30090 without port-forward.
 apiVersion: v1
 kind: Service
 metadata:
@@ -64,6 +83,6 @@ spec:
   ports:
     - port: 9090
       targetPort: 9090
-      nodePort: 30090
+      nodePort: 30090   # http://localhost:30090  on Docker Desktop / single-node cluster
   selector:
     app: prometheus

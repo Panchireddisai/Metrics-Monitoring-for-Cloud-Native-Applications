@@ -1,8 +1,27 @@
+# prometheus-rbac.yaml
+# Grants the Prometheus pod read-only access to the Kubernetes API.
+#
+# Why this is needed:
+#   Prometheus uses kubernetes_sd_configs (service discovery) to automatically
+#   find scrape targets — pods, nodes, endpoints — without hard-coding IPs.
+#   The ServiceAccount token is mounted into the pod automatically by Kubernetes
+#   and used for both SD calls and as a bearer token when scraping secured endpoints
+#   (kubernetes-apiservers, kubernetes-nodes).
+#
+# Permissions granted (read-only):
+#   nodes / nodes/proxy — required for kubernetes-nodes job and cAdvisor scrape
+#   services / endpoints / pods — required for pod and service discovery
+#   ingresses — discovered but not actively scraped in this project
+#   /metrics (non-resource URL) — required to scrape any /metrics endpoint
+#
+# Note: /metrics/cadvisor access is granted separately in prometheus-kubelet-rbac.yaml
+#       because it requires an additional ClusterRole binding for kubelet subresources.
+
 apiVersion: v1
 kind: ServiceAccount
 metadata:
   name: prometheus
-  namespace: monitoring
+  namespace: monitoring   # must match prometheus-deployment.yaml serviceAccountName
 ---
 apiVersion: rbac.authorization.k8s.io/v1
 kind: ClusterRole

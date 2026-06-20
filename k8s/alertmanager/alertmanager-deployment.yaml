@@ -13,7 +13,7 @@ metadata:
 data:
   alertmanager.yml: |
     global:
-      repeat_interval: 1h
+      resolve_timeout: 5m
 
     route:
       receiver: "webhook-logger"
