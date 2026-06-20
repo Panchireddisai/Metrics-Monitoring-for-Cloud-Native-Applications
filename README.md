@@ -48,10 +48,6 @@ Two stacks were deployed and measured side by side:
 
 ---
 
-> **⚠️ LaTeX compilation note:** The file `paper/IEEEtran.cls` in this repository is a 0-byte placeholder left from a failed installation attempt. **Delete it before compiling the paper.** The LaTeX build system will find the real `IEEEtran.cls` from your TeX distribution automatically once the empty file is removed.
-
----
-
 ## 2. Prerequisites
 
 ### 2.1 Hardware Requirements
